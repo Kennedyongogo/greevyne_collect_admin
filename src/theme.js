@@ -3,19 +3,19 @@ import { createTheme } from "@mui/material/styles";
 const theme = createTheme({
   palette: {
     primary: {
-      main: "#0B1F3A",
-      light: "#16325A",
-      dark: "#061428",
+      main: "#1F6B5C",
+      light: "#3D8A80",
+      dark: "#18574B",
     },
     secondary: {
-      main: "#F15A22",
-      light: "#FF7A45",
-      dark: "#C84412",
+      main: "#E0A106",
+      light: "#F0BE3F",
+      dark: "#B58205",
     },
     info: {
-      main: "#16325A",
-      light: "#2B4C7E",
-      dark: "#0B1F3A",
+      main: "#2F6F6A",
+      light: "#4F8E88",
+      dark: "#0F3D3E",
     },
     /*
      * NOTE: keep real color values here (no CSS variables). MUI feeds these
@@ -24,18 +24,17 @@ const theme = createTheme({
      */
     background: {
       default: "#FFFFFF",
-      paper: "#F7F9FC",
-      dark: "#061428",
+      paper: "#FFFFFF",
+      dark: "#0A2C2D",
     },
     text: {
-      primary: "#0B1F3A",
-      secondary: "rgba(11, 31, 58, 0.72)",
+      primary: "#0F3D3E",
+      secondary: "rgba(15, 61, 62, 0.72)",
     },
-    // Keep success color aligned with LODIT navy
     success: {
-      main: "#0B1F3A",
-      light: "#16325A",
-      dark: "#061428",
+      main: "#1F6B5C",
+      light: "#3D8A80",
+      dark: "#18574B",
     },
   },
   typography: {

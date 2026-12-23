@@ -33,13 +33,13 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024, // 5MB limit
         cleanupOutdatedCaches: true,
       },
-      includeAssets: ["favicon.ico", "apple-touch-icon.png", "masked-icon.svg"],
+      includeAssets: ["favicon.ico", "favicon.svg", "apple-touch-icon.png", "safari-pinned-tab.svg"],
       manifest: {
-        name: "Vihiga LIMS eDAMS Admin Portal",
-        short_name: "Vihiga LIMS Admin",
-        description:
-          "Vihiga County - Electronic Development Application Management System Admin Portal",
-        theme_color: "#ffffff",
+        name: "Greevyne Collect Admin",
+        short_name: "Collect Admin",
+        description: "Admin portal for field data collection",
+        theme_color: "#0F3D3E",
+        background_color: "#F4F1E8",
         icons: [
           {
             src: "favicon-16x16.png",
@@ -54,6 +54,11 @@ export default defineConfig({
           {
             src: "apple-touch-icon.png",
             sizes: "180x180",
+            type: "image/png",
+          },
+          {
+            src: "android-chrome-192x192.png",
+            sizes: "192x192",
             type: "image/png",
           },
         ],

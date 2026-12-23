@@ -59,9 +59,9 @@ export default function BrandPageLoader({
           sx={{
             width: 88,
             height: 88,
-            borderRadius: "50%",
+            borderRadius: "20px",
             objectFit: "cover",
-            boxShadow: "0 12px 32px -8px rgba(11, 31, 58, 0.35)",
+            boxShadow: "0 12px 32px -8px rgba(15, 61, 62, 0.35)",
           }}
         />
         <Typography
@@ -76,7 +76,7 @@ export default function BrandPageLoader({
             lineHeight: 1.25,
           }}
         >
-          Kendu Adventist School of Medical Sciences
+          Greevyne Collect
         </Typography>
         {spinner}
         <Typography sx={{ fontFamily: fontBody, fontSize: "0.86rem", color: "var(--kd-text-muted)" }}>

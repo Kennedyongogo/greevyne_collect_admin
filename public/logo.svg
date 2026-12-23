@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 64" role="img" aria-label="Greevyne Collect">
+  <rect width="64" height="64" rx="14" fill="#0F3D3E"/>
+  <rect x="15" y="13" width="28" height="38" rx="4" fill="#F4F1E8"/>
+  <rect x="23" y="9" width="12" height="8" rx="2.5" fill="#E0A106"/>
+  <rect x="26.5" y="11.4" width="5" height="3.2" rx="1.4" fill="#0F3D3E"/>
+  <rect x="20" y="24" width="14" height="2.6" rx="1.3" fill="#0F3D3E"/>
+  <rect x="20" y="30.5" width="18" height="2.6" rx="1.3" fill="#2F6F6A"/>
+  <rect x="20" y="37" width="12" height="2.6" rx="1.3" fill="#2F6F6A"/>
+  <circle cx="22.2" cy="25.3" r="1.5" fill="#E0A106"/>
+  <circle cx="22.2" cy="31.8" r="1.5" fill="#E0A106"/>
+  <path d="M43.5 34.2c-4.1 0-7.4 3.2-7.4 7.2 0 5.4 7.4 12.4 7.4 12.4s7.4-7 7.4-12.4c0-4-3.3-7.2-7.4-7.2zm0 9.7a2.6 2.6 0 1 1 0-5.2 2.6 2.6 0 0 1 0 5.2z" fill="#E0A106"/>
+  <text x="76" y="30" fill="#0F3D3E" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="700">Greevyne</text>
+  <text x="76" y="50" fill="#2F6F6A" font-family="Segoe UI, Arial, sans-serif" font-size="14" font-weight="600">Collect Admin</text>
+</svg>

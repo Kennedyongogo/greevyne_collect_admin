@@ -24,33 +24,31 @@ import {
 import { savePortalSession } from "../auth/portalAuth";
 import { homeForRole } from "../auth/roleAccess";
 
-/** Matches lodit_public brand.js / homeShared — navy + orange */
 const BRAND = {
-  navy: "#0B1F3A",
-  navyDeep: "#061428",
-  navyMid: "#16325A",
-  gold: "#F15A22",
-  goldMuted: "#FF7A45",
+  navy: "#0F3D3E",
+  navyDeep: "#0A2C2D",
+  navyMid: "#2F6F6A",
+  gold: "#1F6B5C",
+  goldMuted: "#3D8A80",
   white: "#FFFFFF",
-  ink: "#0B1F3A",
-  inkMuted: "rgba(11, 31, 58, 0.72)",
-  inkSoft: "rgba(11, 31, 58, 0.55)",
-  border: "rgba(11, 31, 58, 0.12)",
-  accentWash: "rgba(241, 90, 34, 0.12)",
-  name: "LODIT",
-  tagline: "Smarter Logistics. A Faster Kenya.",
+  ink: "#0F3D3E",
+  inkMuted: "rgba(15, 61, 62, 0.72)",
+  inkSoft: "rgba(15, 61, 62, 0.55)",
+  border: "rgba(15, 61, 62, 0.12)",
+  accentWash: "rgba(31, 107, 92, 0.14)",
+  name: "Greevyne Collect",
+  tagline: "Field data collection for crop modeling",
 };
 
-const LOGO_SRC = "/lodit_logo.png";
-/** Keep in sync with index.html image preload. */
-const HERO_PHOTO_SRC = "/images/admin-login-real-dump-truck.jpg";
+const LOGO_SRC = "/logo.svg";
+const HERO_PHOTO_SRC = "/images/login-field-data.jpg";
 
 const fontBody = '"Plus Jakarta Sans", "Open Sans", system-ui, sans-serif';
 const fontDisplay = '"Libre Baskerville", Georgia, "Times New Roman", serif';
 
-const CARD_BG = "#F4F1EC";
-const FIELD_BG = "#EDEAE4";
-const FIELD_BORDER = "rgba(11, 31, 58, 0.16)";
+const CARD_BG = "#F3F7F5";
+const FIELD_BG = "#E7EEEA";
+const FIELD_BORDER = "rgba(15, 61, 62, 0.16)";
 
 const ADMIN_PORTAL_LOGIN_BLOCKED_ROLES = ["student"];
 const LAST_EMAIL_KEY = "lodit-admin-last-email";
@@ -82,7 +80,7 @@ function fieldSx() {
       minHeight: { xs: 46, sm: 48 },
       transition: "box-shadow 0.2s ease, border-color 0.2s ease",
       "& fieldset": { borderColor: FIELD_BORDER, borderWidth: "1px" },
-      "&:hover fieldset": { borderColor: "rgba(11, 31, 58, 0.28)" },
+      "&:hover fieldset": { borderColor: "rgba(15, 61, 62, 0.28)" },
       "&.Mui-focused": { boxShadow: `0 0 0 3px ${BRAND.accentWash}` },
       "&.Mui-focused fieldset": { borderColor: BRAND.gold, borderWidth: "1.5px" },
       "&.Mui-error fieldset": { borderColor: "#b42318" },
@@ -273,7 +271,7 @@ export default function LoginPage() {
         return;
       }
       if (authed.role !== "admin" || ADMIN_PORTAL_LOGIN_BLOCKED_ROLES.includes(authed.role)) {
-        fail("This portal is for LODIT admin and operations staff.");
+        fail("This portal is for Greevyne Collect admin and enumerator staff.");
         return;
       }
       savePortalSession(authed, token);
@@ -357,7 +355,7 @@ export default function LoginPage() {
     boxShadow: "none",
     transition: "background-color 0.2s ease",
     "&:hover": {
-      background: "#d94c18",
+      background: "#18574B",
       boxShadow: "none",
     },
     "&:focus-visible": { outline: `3px solid ${BRAND.goldMuted}`, outlineOffset: 2 },
@@ -389,7 +387,7 @@ export default function LoginPage() {
     py: 0.25,
     borderRadius: "6px",
     transition: "color 0.2s, opacity 0.2s",
-    "&:hover": { color: "#c4471a", opacity: 0.92 },
+    "&:hover": { color: "#0F3D3E", opacity: 0.92 },
     "&:focus-visible": { outline: `2px solid ${BRAND.gold}`, outlineOffset: 2 },
   };
 
@@ -402,7 +400,7 @@ export default function LoginPage() {
           width: "100%",
           overflow: "hidden",
           fontFamily: fontBody,
-          bgcolor: "#6d6758",
+          bgcolor: "#2F6B58",
           display: "flex",
           alignItems: "center",
           justifyContent: { xs: "center", md: "flex-end" },
@@ -413,7 +411,7 @@ export default function LoginPage() {
           [TINY]: { py: 1.5, px: 1.5 },
         }}
       >
-        {/* Full-bleed aerial dump-truck photo */}
+        {/* Full-bleed field data collection photo */}
         <Box
           aria-hidden
           sx={{
@@ -433,7 +431,7 @@ export default function LoginPage() {
               width: "100%",
               height: "100%",
               objectFit: "cover",
-              objectPosition: "center",
+              objectPosition: { xs: "center 30%", md: "35% center" },
               display: "block",
             }}
           />
@@ -459,7 +457,7 @@ export default function LoginPage() {
             borderRadius: { xs: "20px", sm: "24px" },
             bgcolor: CARD_BG,
             border: "1px solid rgba(255, 255, 255, 0.55)",
-            boxShadow: "0 28px 64px -24px rgba(6, 20, 40, 0.55)",
+            boxShadow: "0 28px 64px -24px rgba(10, 44, 45, 0.5)",
             overflow: "hidden",
             [SHORT]: { px: 2.5, pt: 2.35, pb: 2.25, borderRadius: "20px" },
             [TINY]: { px: 2.15, pt: 1.75, pb: 1.6, borderRadius: "18px" },
@@ -476,21 +474,6 @@ export default function LoginPage() {
               [TINY]: { mb: 1.5 },
             }}
           >
-            <Box
-              component="img"
-              src={LOGO_SRC}
-              alt="LODIT"
-              sx={{
-                height: { xs: 36, sm: 40 },
-                width: "auto",
-                maxWidth: { xs: 140, sm: 156 },
-                objectFit: "contain",
-                display: "block",
-                mb: { xs: 1.75, sm: 2.25 },
-              [SHORT]: { height: 32, mb: 1.4 },
-              [TINY]: { height: 26, mb: 0.75 },
-              }}
-            />
             <Typography
               component="h1"
               sx={{
@@ -499,7 +482,7 @@ export default function LoginPage() {
                 fontSize: { xs: "1.85rem", sm: "2.05rem" },
                 letterSpacing: "-0.02em",
                 lineHeight: 1.15,
-                color: "#1A140F",
+                color: BRAND.navy,
                 textAlign: "center",
                 [SHORT]: { fontSize: "1.65rem" },
                 [TINY]: { fontSize: "1.45rem" },
@@ -510,7 +493,7 @@ export default function LoginPage() {
             <Typography
               sx={{
                 fontFamily: fontBody,
-                color: "rgba(26, 20, 15, 0.62)",
+                color: BRAND.inkMuted,
                 fontSize: { xs: "0.86rem", sm: "0.9rem" },
                 lineHeight: 1.45,
                 mt: 0.7,
@@ -615,14 +598,14 @@ export default function LoginPage() {
               sx={{
                 fontFamily: fontBody,
                 fontSize: "0.8rem",
-                color: "rgba(26, 20, 15, 0.55)",
+                color: BRAND.inkSoft,
                 textAlign: "center",
                 mt: 0.25,
                 [SHORT]: { fontSize: "0.76rem" },
                 [TINY]: { display: "none" },
               }}
             >
-              Need access? Ask a LODIT administrator.
+              Need access? Ask a Greevyne Collect administrator.
             </Typography>
           </Box>
         </Box>
@@ -636,7 +619,7 @@ export default function LoginPage() {
           slotProps={{
             backdrop: {
               sx: {
-                bgcolor: "rgba(6, 20, 40, 0.5)",
+                bgcolor: "rgba(10, 44, 45, 0.5)",
                 backdropFilter: "blur(8px)",
                 WebkitBackdropFilter: "blur(8px)",
               },
@@ -652,7 +635,7 @@ export default function LoginPage() {
                 backgroundImage: "none !important",
                 color: `${BRAND.navy} !important`,
                 border: "1px solid rgba(255,255,255,0.55)",
-                boxShadow: "0 28px 64px -24px rgba(6, 20, 40, 0.55)",
+                boxShadow: "0 28px 64px -24px rgba(10, 44, 45, 0.5)",
                 m: 2,
                 maxWidth: { xs: 400, sm: 420 },
               },
@@ -695,11 +678,11 @@ export default function LoginPage() {
               <Box
                 component="img"
                 src={LOGO_SRC}
-                alt="LODIT"
+                alt="Greevyne Collect"
                 sx={{
-                  height: { xs: 34, sm: 38 },
+                  height: { xs: 40, sm: 44 },
                   width: "auto",
-                  maxWidth: { xs: 140, sm: 156 },
+                  maxWidth: { xs: 196, sm: 220 },
                   objectFit: "contain",
                   display: "block",
                   mb: 1.75,
@@ -716,7 +699,7 @@ export default function LoginPage() {
                       fontSize: { xs: "1.65rem", sm: "1.85rem" },
                       letterSpacing: "-0.02em",
                       lineHeight: 1.15,
-                      color: "#1A140F",
+                      color: BRAND.navy,
                       mb: 1,
                     }}
                   >
@@ -758,7 +741,7 @@ export default function LoginPage() {
                       fontSize: { xs: "1.65rem", sm: "1.85rem" },
                       letterSpacing: "-0.02em",
                       lineHeight: 1.15,
-                      color: "#1A140F",
+                      color: BRAND.navy,
                       mb: 0.85,
                       textAlign: "center",
                     }}

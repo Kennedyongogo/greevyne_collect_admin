@@ -17,48 +17,26 @@ import {
   Typography,
 } from "@mui/material";
 import {
-  AccountBalanceWalletRounded,
+  AssignmentRounded,
   Close,
   HomeRounded,
-  InboxRounded,
-  LocalShippingRounded,
   LogoutRounded,
   Menu as MenuIcon,
   PeopleAltRounded,
   SettingsRounded,
-  SupportAgentRounded,
 } from "@mui/icons-material";
 import { useLocation, useNavigate } from "react-router-dom";
 import { clearPortalSession, getPortalUser } from "../auth/portalAuth";
+import { BRAND, initialsFromName } from "./brand";
 
-const BRAND = {
-  navy: "#0B1F3A",
-  navyDeep: "#061428",
-  gold: "#F15A22",
-  goldMuted: "#FF7A45",
-  surface: "rgba(240, 246, 252, 0.96)",
-  surfaceBorder: "rgba(12, 35, 64, 0.16)",
-};
-
-const LOGO_SRC = "/lodit_logo.png";
-
-function initialsFromName(name = "") {
-  const parts = String(name).trim().split(/\s+/).filter(Boolean);
-  if (!parts.length) return "A";
-  return parts
-    .slice(0, 2)
-    .map((p) => p[0])
-    .join("")
-    .toUpperCase();
-}
+const LOGO_SRC = "/logo.svg";
+const ACTIVE_BG = "rgba(31, 107, 92, 0.1)";
+const HOVER_BG = "rgba(31, 107, 92, 0.08)";
 
 const NAV_ITEMS = [
   { label: "Home", icon: <HomeRounded />, route: "/home" },
+  { label: "Forms", icon: <AssignmentRounded />, route: "/forms" },
   { label: "Users", icon: <PeopleAltRounded />, route: "/users" },
-  { label: "Finance", icon: <AccountBalanceWalletRounded />, route: "/finance" },
-  { label: "Operations", icon: <LocalShippingRounded />, route: "/operations" },
-  { label: "Support", icon: <SupportAgentRounded />, route: "/support" },
-  { label: "Inbox", icon: <InboxRounded />, route: "/mailbox" },
   { label: "Settings", icon: <SettingsRounded />, route: "/settings" },
 ];
 
@@ -76,41 +54,21 @@ export default function AdminHeader({ setUser }) {
   }, [location.pathname]);
 
   useEffect(() => {
-    const apply = (next) => {
-      if (!next || typeof next !== "object") return;
+    const onUserUpdated = (event) => {
+      const next = event?.detail && typeof event.detail === "object" ? event.detail : getPortalUser();
+      if (!next) return;
       setAuthUser(next);
       setUser?.(next);
     };
-    const onUserUpdated = (event) => {
-      const next = event?.detail;
-      if (next && typeof next === "object") {
-        apply(next);
-        return;
-      }
-      apply(getPortalUser());
-    };
     window.addEventListener("lodit:user-updated", onUserUpdated);
-    window.addEventListener("kendu:user-updated", onUserUpdated);
-    return () => {
-      window.removeEventListener("lodit:user-updated", onUserUpdated);
-      window.removeEventListener("kendu:user-updated", onUserUpdated);
-    };
+    return () => window.removeEventListener("lodit:user-updated", onUserUpdated);
   }, [setUser]);
 
-  const displayName = authUser?.full_name || "Admin";
-  const avatarSrc = authUser?.profile_image_url || "";
-  const avatarInitials = initialsFromName(displayName);
+  const displayName = authUser?.name || "Admin";
 
   const activeRoute = useMemo(() => {
     const path = location.pathname || "/";
-    if (path === "/home" || path === "/") return "/home";
-    if (path.startsWith("/users")) return "/users";
-    if (path.startsWith("/finance")) return "/finance";
-    if (path.startsWith("/operations")) return "/operations";
-    if (path.startsWith("/support")) return "/support";
-    if (path.startsWith("/mailbox")) return "/mailbox";
-    if (path.startsWith("/settings")) return "/settings";
-    return path;
+    return NAV_ITEMS.find((item) => path.startsWith(item.route))?.route || "/home";
   }, [location.pathname]);
 
   const go = (route) => {
@@ -126,126 +84,29 @@ export default function AdminHeader({ setUser }) {
     navigate("/", { replace: true });
   };
 
-  const profileTrigger = (
-    <Box
-      component="button"
-      type="button"
-      onClick={(e) => setProfileAnchor(e.currentTarget)}
-      aria-label="Open profile menu"
-      sx={{
-        all: "unset",
-        boxSizing: "border-box",
-        cursor: "pointer",
-        display: "flex",
-        alignItems: "center",
-        gap: 1.1,
-        minWidth: 0,
-        px: 0.75,
-        py: 0.5,
-        borderRadius: 999,
-        transition: "background-color 0.2s ease",
-        "&:hover": { bgcolor: "rgba(12, 35, 64, 0.05)" },
-        "&:focus-visible": {
-          outline: `2px solid ${BRAND.gold}`,
-          outlineOffset: 2,
-        },
-      }}
-    >
-      <Typography
-        sx={{
-          fontWeight: 700,
-          color: BRAND.navyDeep,
-          fontSize: { xs: "0.82rem", sm: "0.9rem" },
-          lineHeight: 1.2,
-          maxWidth: { xs: 88, sm: 140, md: 160 },
-          whiteSpace: "nowrap",
-          overflow: "hidden",
-          textOverflow: "ellipsis",
-          textAlign: "right",
-          display: { xs: "none", sm: "block" },
-        }}
-      >
-        {displayName}
-      </Typography>
-      <Box
-        sx={{
-          p: "2px",
-          borderRadius: "50%",
-          background: `linear-gradient(135deg, ${BRAND.gold} 0%, ${BRAND.goldMuted} 100%)`,
-          flexShrink: 0,
-        }}
-      >
-        <Avatar
-          src={avatarSrc || undefined}
-          alt={displayName}
-          sx={{
-            width: { xs: 36, sm: 40 },
-            height: { xs: 36, sm: 40 },
-            bgcolor: BRAND.navyDeep,
-            color: "#fff",
-            fontWeight: 800,
-            fontSize: "0.85rem",
-            border: "2px solid #fff",
-          }}
-        >
-          {avatarInitials}
-        </Avatar>
-      </Box>
-    </Box>
-  );
-
   return (
     <>
       <AppBar
         position="fixed"
         elevation={0}
         sx={{
-          bgcolor: BRAND.surface,
+          bgcolor: "rgba(246, 249, 247, 0.96)",
           backdropFilter: "blur(12px)",
-          borderBottom: `1px solid ${BRAND.surfaceBorder}`,
-          boxShadow: "0 8px 28px rgba(8, 22, 43, 0.1)",
+          borderBottom: `1px solid ${BRAND.border}`,
+          boxShadow: "0 8px 28px rgba(10, 44, 45, 0.08)",
         }}
       >
-        <Toolbar
-          sx={{
-            minHeight: { xs: 64, sm: 72 },
-            px: { xs: 1.5, sm: 2.5, md: 3 },
-            gap: 1.5,
-          }}
-        >
-          <Box
-            onClick={() => go("/home")}
-            sx={{
-              display: "flex",
-              alignItems: "center",
-              gap: 1,
-              cursor: "pointer",
-              minWidth: 0,
-              flex: "0 1 auto",
-            }}
-          >
+        <Toolbar sx={{ minHeight: { xs: 64, sm: 72 }, px: { xs: 1.5, sm: 2.5, md: 3 }, gap: 1.5 }}>
+          <Box onClick={() => go("/home")} sx={{ display: "flex", alignItems: "center", cursor: "pointer", minWidth: 0 }}>
             <Box
               component="img"
               src={LOGO_SRC}
-              alt="LODIT"
-              sx={{
-                height: { xs: 36, sm: 42 },
-                width: "auto",
-                maxWidth: { xs: 120, sm: 150 },
-                objectFit: "contain",
-                display: "block",
-              }}
+              alt="Greevyne Collect"
+              sx={{ height: { xs: 36, sm: 42 }, width: "auto", maxWidth: { xs: 168, sm: 196 }, objectFit: "contain", display: "block" }}
             />
           </Box>
 
-          <Box
-            sx={{
-              display: { xs: "none", md: "flex" },
-              flex: 1,
-              justifyContent: "center",
-              gap: 0.75,
-            }}
-          >
+          <Box sx={{ display: { xs: "none", md: "flex" }, flex: 1, justifyContent: "center", gap: 0.75 }}>
             {NAV_ITEMS.map((item) => {
               const active = activeRoute === item.route;
               return (
@@ -256,14 +117,12 @@ export default function AdminHeader({ setUser }) {
                   sx={{
                     textTransform: "none",
                     fontWeight: active ? 800 : 650,
-                    color: active ? BRAND.gold : BRAND.navyDeep,
-                    bgcolor: active ? "rgba(241,90,34,0.1)" : "transparent",
+                    color: active ? BRAND.green : BRAND.teal,
+                    bgcolor: active ? ACTIVE_BG : "transparent",
                     borderRadius: 999,
                     px: 2,
                     py: 1,
-                    "&:hover": {
-                      bgcolor: "rgba(241,90,34,0.08)",
-                    },
+                    "&:hover": { bgcolor: HOVER_BG },
                   }}
                 >
                   {item.label}
@@ -273,14 +132,59 @@ export default function AdminHeader({ setUser }) {
           </Box>
 
           <Box sx={{ display: "flex", ml: "auto", alignItems: "center", gap: 0.75 }}>
-            {profileTrigger}
+            <Box
+              component="button"
+              type="button"
+              onClick={(e) => setProfileAnchor(e.currentTarget)}
+              aria-label="Open profile menu"
+              sx={{
+                all: "unset",
+                boxSizing: "border-box",
+                cursor: "pointer",
+                display: "flex",
+                alignItems: "center",
+                gap: 1.1,
+                px: 0.75,
+                py: 0.5,
+                borderRadius: 999,
+                "&:hover": { bgcolor: HOVER_BG },
+                "&:focus-visible": { outline: `2px solid ${BRAND.green}`, outlineOffset: 2 },
+              }}
+            >
+              <Typography
+                sx={{
+                  fontWeight: 700,
+                  color: BRAND.teal,
+                  fontSize: { xs: "0.82rem", sm: "0.9rem" },
+                  maxWidth: { sm: 140, md: 160 },
+                  whiteSpace: "nowrap",
+                  overflow: "hidden",
+                  textOverflow: "ellipsis",
+                  display: { xs: "none", sm: "block" },
+                }}
+              >
+                {displayName}
+              </Typography>
+              <Box sx={{ p: "2px", borderRadius: "50%", background: `linear-gradient(135deg, ${BRAND.green} 0%, ${BRAND.amber} 100%)` }}>
+                <Avatar
+                  alt={displayName}
+                  sx={{
+                    width: { xs: 36, sm: 40 },
+                    height: { xs: 36, sm: 40 },
+                    bgcolor: BRAND.teal,
+                    color: "#fff",
+                    fontWeight: 800,
+                    fontSize: "0.85rem",
+                    border: "2px solid #fff",
+                  }}
+                >
+                  {initialsFromName(displayName)}
+                </Avatar>
+              </Box>
+            </Box>
             <IconButton
               onClick={() => setMobileOpen(true)}
-              sx={{
-                display: { xs: "flex", md: "none" },
-                color: BRAND.navyDeep,
-                borderRadius: "12px",
-              }}
+              sx={{ display: { xs: "flex", md: "none" }, color: BRAND.teal, borderRadius: "12px" }}
               aria-label="Open menu"
             >
               <MenuIcon />
@@ -296,25 +200,19 @@ export default function AdminHeader({ setUser }) {
         anchorOrigin={{ vertical: "bottom", horizontal: "right" }}
         transformOrigin={{ vertical: "top", horizontal: "right" }}
         PaperProps={{
-          sx: {
-            mt: 1,
-            minWidth: 180,
-            borderRadius: 2.5,
-            border: `1px solid ${BRAND.surfaceBorder}`,
-            boxShadow: "0 12px 28px rgba(8, 22, 43, 0.14)",
-          },
+          sx: { mt: 1, minWidth: 200, borderRadius: 2.5, border: `1px solid ${BRAND.border}`, boxShadow: "0 12px 28px rgba(10, 44, 45, 0.14)" },
         }}
       >
-        <MenuItem
-          onClick={handleLogout}
-          sx={{
-            gap: 1,
-            fontWeight: 700,
-            color: BRAND.navyDeep,
-            py: 1.15,
-            "&:hover": { color: BRAND.gold, bgcolor: "rgba(241,90,34,0.08)" },
-          }}
-        >
+        <Box sx={{ px: 2, py: 1 }}>
+          <Typography sx={{ fontWeight: 800, color: BRAND.teal, fontSize: "0.9rem" }}>{displayName}</Typography>
+          <Typography sx={{ color: BRAND.textMuted, fontSize: "0.8rem" }}>{authUser?.email}</Typography>
+        </Box>
+        <Divider />
+        <MenuItem onClick={() => go("/settings")} sx={{ gap: 1, fontWeight: 700, color: BRAND.teal, py: 1.15, "&:hover": { bgcolor: HOVER_BG } }}>
+          <SettingsRounded fontSize="small" />
+          Settings
+        </MenuItem>
+        <MenuItem onClick={handleLogout} sx={{ gap: 1, fontWeight: 700, color: BRAND.teal, py: 1.15, "&:hover": { color: BRAND.green, bgcolor: HOVER_BG } }}>
           <LogoutRounded fontSize="small" />
           Logout
         </MenuItem>
@@ -328,26 +226,18 @@ export default function AdminHeader({ setUser }) {
           "& .MuiDrawer-paper": {
             width: { xs: "260px", sm: "300px" },
             marginRight: { xs: 2, sm: 3 },
-            backgroundColor: "#f5f8fc",
-            backgroundImage:
-              "linear-gradient(135deg, rgba(240, 246, 252, 0.98) 0%, rgba(255, 255, 255, 0.98) 100%)",
-            backdropFilter: "blur(20px)",
-            borderLeft: `1px solid ${BRAND.surfaceBorder}`,
-            boxShadow: "0 8px 32px rgba(26, 26, 26, 0.12)",
+            bgcolor: BRAND.cream,
+            borderLeft: `1px solid ${BRAND.border}`,
+            boxShadow: "0 8px 32px rgba(10, 44, 45, 0.12)",
             height: "auto",
-            maxHeight: {
-              xs: "calc(100vh - 72px)",
-              sm: "calc(100vh - 80px)",
-            },
             top: { xs: "64px", sm: "72px" },
-            overflowY: "auto",
             borderRadius: { xs: "16px 0 0 16px", sm: "18px 0 0 18px" },
           },
         }}
       >
         <Box sx={{ p: 2 }}>
           <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 1.5 }}>
-            <Typography sx={{ fontWeight: 800, color: BRAND.navyDeep, fontSize: "1rem" }}>Menu</Typography>
+            <Typography sx={{ fontWeight: 800, color: BRAND.teal, fontSize: "1rem" }}>Menu</Typography>
             <IconButton onClick={() => setMobileOpen(false)} aria-label="Close menu" size="small">
               <Close />
             </IconButton>
@@ -361,36 +251,16 @@ export default function AdminHeader({ setUser }) {
                   key={item.route}
                   onClick={() => go(item.route)}
                   selected={active}
-                  sx={{
-                    borderRadius: "12px",
-                    mb: 0.5,
-                    "&.Mui-selected": {
-                      bgcolor: "rgba(241,90,34,0.1)",
-                      color: BRAND.gold,
-                    },
-                  }}
+                  sx={{ borderRadius: "12px", mb: 0.5, "&.Mui-selected": { bgcolor: ACTIVE_BG, color: BRAND.green } }}
                 >
-                  <ListItemIcon sx={{ minWidth: 40, color: active ? BRAND.gold : BRAND.navyDeep }}>
-                    {item.icon}
-                  </ListItemIcon>
-                  <ListItemText
-                    primary={item.label}
-                    primaryTypographyProps={{ fontWeight: active ? 800 : 650 }}
-                  />
+                  <ListItemIcon sx={{ minWidth: 40, color: active ? BRAND.green : BRAND.teal }}>{item.icon}</ListItemIcon>
+                  <ListItemText primary={item.label} primaryTypographyProps={{ fontWeight: active ? 800 : 650 }} />
                 </ListItemButton>
               );
             })}
           </List>
           <Divider sx={{ my: 1.5 }} />
-          <ListItemButton
-            onClick={handleLogout}
-            sx={{
-              borderRadius: "12px",
-              color: BRAND.navyDeep,
-              fontWeight: 700,
-              "&:hover": { color: BRAND.gold, bgcolor: "rgba(241,90,34,0.08)" },
-            }}
-          >
+          <ListItemButton onClick={handleLogout} sx={{ borderRadius: "12px", color: BRAND.teal, "&:hover": { color: BRAND.green, bgcolor: HOVER_BG } }}>
             <ListItemIcon sx={{ minWidth: 40, color: "inherit" }}>
               <LogoutRounded />
             </ListItemIcon>

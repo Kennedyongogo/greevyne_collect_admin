@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
 import Swal from "sweetalert2";
 import {
+  Avatar,
   Box,
   Stack,
   Typography,
@@ -25,20 +26,23 @@ import {
   Email as EmailIcon,
   Phone as PhoneIcon,
   Shield,
-  PhotoCamera,
   BadgeOutlined,
   VerifiedUserOutlined,
 } from "@mui/icons-material";
-import { UserAvatar } from "../components/Users/usersUi";
 import {
   clearPortalSession,
   getPortalToken,
   updatePortalUser,
 } from "../auth/portalAuth";
-import { pageShellSx } from "../components/Users/usersShared";
+import { initialsFromName } from "../components/brand";
 
 const settingsShellSx = {
-  ...pageShellSx,
+  flex: 1,
+  minHeight: 0,
+  alignSelf: "stretch",
+  display: "flex",
+  flexDirection: "column",
+  background: `linear-gradient(180deg, var(--kd-page-a) 0%, var(--kd-page-b) 48%, rgba(15,61,62,0.04) 100%)`,
   width: "100%",
   maxWidth: "100%",
   minWidth: 0,
@@ -54,15 +58,15 @@ const settingsShellSx = {
 };
 
 const BRAND = {
-  navy: "#0B1F3A",
-  navyDeep: "#071426",
-  navyMid: "#16355F",
-  gold: "#F15A22",
-  goldMuted: "#FF7A45",
-  canvas: "#F4F7FB",
-  line: "rgba(11,31,58,0.1)",
-  muted: "rgba(11,31,58,0.64)",
-  soft: "rgba(11,31,58,0.46)",
+  navy: "#0F3D3E",
+  navyDeep: "#0A2C2D",
+  navyMid: "#2F6F6A",
+  gold: "#1F6B5C",
+  goldMuted: "#18574B",
+  canvas: "#F3F7F5",
+  line: "rgba(15,61,62,0.1)",
+  muted: "rgba(15,61,62,0.64)",
+  soft: "rgba(15,61,62,0.46)",
 };
 
 const textPrimary = BRAND.navy;
@@ -80,17 +84,6 @@ const fadeUp = {
   }),
 };
 
-function profileSrc(userOrUrl) {
-  if (!userOrUrl) return "";
-  if (typeof userOrUrl === "string") {
-    if (userOrUrl.startsWith("http") || userOrUrl.startsWith("blob:")) return userOrUrl;
-    if (userOrUrl.startsWith("/uploads/")) return userOrUrl;
-    if (userOrUrl.startsWith("uploads/")) return `/${userOrUrl}`;
-    return `/uploads/profiles/${userOrUrl}`;
-  }
-  return profileSrc(userOrUrl.profile_image_url || userOrUrl.profile_image || "");
-}
-
 function SettingsSection({ icon, kicker, title, subtitle, children, delay = 0, footer }) {
   return (
     <Box
@@ -103,7 +96,7 @@ function SettingsSection({ icon, kicker, title, subtitle, children, delay = 0, f
         borderRadius: "16px",
         bgcolor: "#fff",
         border: `1px solid ${BRAND.line}`,
-        boxShadow: "0 16px 32px -24px rgba(7,20,38,0.45)",
+        boxShadow: "0 16px 32px -24px rgba(10,44,45,0.45)",
         overflow: "hidden",
         display: "flex",
         flexDirection: "column",
@@ -143,7 +136,7 @@ function SettingsSection({ icon, kicker, title, subtitle, children, delay = 0, f
               justifyContent: "center",
               bgcolor: BRAND.navy,
               color: "#fff",
-              boxShadow: "inset 0 -2px 0 rgba(241,90,34,0.9)",
+              boxShadow: "inset 0 -2px 0 rgba(31,107,92,0.9)",
               "& .MuiSvgIcon-root": { fontSize: "1.2rem" },
             }}
           >
@@ -235,7 +228,7 @@ function PasswordCriterion({ met, label }) {
         px: 0.85,
         py: 0.45,
         borderRadius: "8px",
-        bgcolor: met ? "rgba(21,128,61,0.08)" : "rgba(11,31,58,0.04)",
+        bgcolor: met ? "rgba(21,128,61,0.08)" : "rgba(15,61,62,0.04)",
         border: `1px solid ${met ? "rgba(21,128,61,0.2)" : BRAND.line}`,
       }}
     >
@@ -248,7 +241,7 @@ function PasswordCriterion({ met, label }) {
           alignItems: "center",
           justifyContent: "center",
           flexShrink: 0,
-          bgcolor: met ? successGreen : "rgba(11,31,58,0.12)",
+          bgcolor: met ? successGreen : "rgba(15,61,62,0.12)",
           color: "#fff",
         }}
       >
@@ -335,13 +328,13 @@ const inputSx = {
     fontFamily: fontBody,
     minHeight: 48,
     transition: "border-color 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease",
-    "& fieldset": { borderColor: "rgba(11,31,58,0.14)", borderWidth: "1.5px" },
-    "&:hover fieldset": { borderColor: "rgba(11,31,58,0.32)" },
+    "& fieldset": { borderColor: "rgba(15,61,62,0.14)", borderWidth: "1.5px" },
+    "&:hover fieldset": { borderColor: "rgba(15,61,62,0.32)" },
     "&.Mui-focused": { bgcolor: "#fff" },
     "&.Mui-focused fieldset": {
       borderColor: BRAND.gold,
       borderWidth: "2px",
-      boxShadow: "0 0 0 3px rgba(241,90,34,0.12)",
+      boxShadow: "0 0 0 3px rgba(31,107,92,0.12)",
     },
   },
   "& .MuiInputLabel-root": {
@@ -364,21 +357,19 @@ const primaryBtnSx = {
   width: { xs: "100%", sm: "auto" },
   bgcolor: BRAND.gold,
   color: "#fff",
-  boxShadow: "0 10px 18px -12px rgba(241,90,34,0.9)",
-  "&:hover": { bgcolor: BRAND.goldMuted, boxShadow: "0 12px 20px -12px rgba(241,90,34,0.95)" },
-  "&.Mui-disabled": { bgcolor: "rgba(241,90,34,0.45)", color: "#fff" },
+  boxShadow: "0 10px 18px -12px rgba(31,107,92,0.9)",
+  "&:hover": { bgcolor: BRAND.goldMuted, boxShadow: "0 12px 20px -12px rgba(31,107,92,0.95)" },
+  "&.Mui-disabled": { bgcolor: "rgba(31,107,92,0.45)", color: "#fff" },
 };
 
 export default function Settings({ user }) {
   const navigate = useNavigate();
   const [currentUser, setCurrentUser] = useState(user);
   const [form, setForm] = useState({
-    full_name: "",
+    name: "",
     email: "",
     phone: "",
   });
-  const [profileFile, setProfileFile] = useState(null);
-  const [profilePreview, setProfilePreview] = useState("");
   const [oldPassword, setOldPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -401,12 +392,10 @@ export default function Settings({ user }) {
   const applyUserToForm = useCallback((u) => {
     if (!u) return;
     setForm({
-      full_name: u.full_name ?? "",
+      name: u.name ?? "",
       email: u.email ?? "",
       phone: u.phone ?? "",
     });
-    setProfileFile(null);
-    setProfilePreview(profileSrc(u));
   }, []);
 
   const publishUser = useCallback(
@@ -487,9 +476,13 @@ export default function Settings({ user }) {
           : "Needs work";
 
   const logoutAndRedirect = () => {
+    const token = getPortalToken();
     clearPortalSession();
     navigate("/");
-    fetch("/api/admin/logout", { method: "GET", credentials: "include" }).catch(() => {});
+    fetch("/api/auth/logout", {
+      method: "POST",
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+    }).catch(() => {});
   };
 
   const handlePasswordUpdate = async (event) => {
@@ -584,7 +577,7 @@ export default function Settings({ user }) {
   };
 
   const handleUserUpdate = async () => {
-    if (!form.full_name.trim() || !form.email.trim()) {
+    if (!form.name.trim() || !form.email.trim()) {
       Swal.fire({
         icon: "warning",
         title: "Missing fields",
@@ -608,33 +601,6 @@ export default function Settings({ user }) {
         return;
       }
 
-      let nextUser = { ...(currentUser || {}), id: effectiveId };
-
-      if (profileFile) {
-        const avatarBody = new FormData();
-        avatarBody.append("avatar", profileFile);
-        const avatarRes = await fetch("/api/users/me/avatar", {
-          method: "POST",
-          credentials: "include",
-          headers: {
-            Accept: "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-          body: avatarBody,
-        });
-        const avatarData = await avatarRes.json().catch(() => ({}));
-        if (!avatarRes.ok || !avatarData.success) {
-          throw new Error(avatarData.message || "Could not upload profile photo");
-        }
-        if (avatarData.data?.profile_image_url) {
-          nextUser = {
-            ...nextUser,
-            profile_image_url: avatarData.data.profile_image_url,
-          };
-          publishUser(nextUser);
-        }
-      }
-
       const response = await fetch("/api/users/me", {
         method: "PUT",
         credentials: "include",
@@ -644,35 +610,21 @@ export default function Settings({ user }) {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          full_name: form.full_name.trim(),
-          email: form.email.trim(),
-          phone: form.phone?.trim() || "",
+          name: form.name.trim(),
+          email: form.email.trim().toLowerCase(),
+          phone: form.phone?.trim() || null,
         }),
       });
       const data = await response.json().catch(() => ({}));
 
       if (data.success && data.data) {
-        publishUser({
-          ...data.data,
-          profile_image_url:
-            data.data.profile_image_url || nextUser.profile_image_url || null,
-        });
+        publishUser(data.data);
         Swal.fire({
           icon: "success",
           title: "Profile saved",
           text: "Your profile has been updated successfully.",
           confirmButtonColor: BRAND.navy,
           timer: 1600,
-          showConfirmButton: false,
-        });
-      } else if (profileFile) {
-        await fetchMe();
-        Swal.fire({
-          icon: "success",
-          title: "Photo updated",
-          text: data.message || "Profile photo saved. Other profile fields could not be updated yet.",
-          confirmButtonColor: BRAND.navy,
-          timer: 2000,
           showConfirmButton: false,
         });
       } else {
@@ -768,12 +720,20 @@ export default function Settings({ user }) {
                     flexShrink: 0,
                   }}
                 >
-                  <UserAvatar
-                    name={form.full_name}
-                    role={currentUser?.role || "admin"}
-                    src={profilePreview || currentUser}
-                    size={58}
-                  />
+                  <Avatar
+                    sx={{
+                      width: 58,
+                      height: 58,
+                      fontSize: 58 * 0.38,
+                      fontWeight: 700,
+                      fontFamily: fontBody,
+                      bgcolor: BRAND.navy,
+                      color: "#fff",
+                      boxShadow: "0 4px 12px rgba(10,44,45,0.1)",
+                    }}
+                  >
+                    {initialsFromName(form.name)}
+                  </Avatar>
                 </Box>
                 <Box sx={{ minWidth: 0, flex: 1 }}>
                   <Typography
@@ -786,7 +746,7 @@ export default function Settings({ user }) {
                       letterSpacing: "-0.02em",
                     }}
                   >
-                    {form.full_name || "Operator"}
+                    {form.name || "Operator"}
                   </Typography>
                   <Typography
                     noWrap
@@ -795,46 +755,30 @@ export default function Settings({ user }) {
                     {form.email || "Portal contact"}
                   </Typography>
                   <Stack direction="row" spacing={1} alignItems="center" sx={{ mt: 0.85 }} flexWrap="wrap" useFlexGap>
-                    <Button
-                      component="label"
-                      startIcon={<PhotoCamera />}
-                      variant="outlined"
-                      size="small"
+                    <Box
                       sx={{
                         fontFamily: fontBody,
-                        textTransform: "none",
                         fontWeight: 700,
+                        fontSize: "0.75rem",
+                        textTransform: "capitalize",
                         borderRadius: "10px",
-                        borderColor: "rgba(11,31,58,0.22)",
+                        border: "1px solid rgba(15,61,62,0.22)",
                         color: BRAND.navy,
                         bgcolor: "#fff",
-                        "&:hover": { borderColor: BRAND.navy, bgcolor: "rgba(11,31,58,0.04)" },
+                        px: 1.25,
+                        py: 0.5,
                       }}
                     >
-                      {profilePreview ? "Change photo" : "Upload photo"}
-                      <input
-                        type="file"
-                        hidden
-                        accept="image/jpeg,image/png,image/webp,image/gif"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          if (!file) return;
-                          setProfileFile(file);
-                          setProfilePreview(URL.createObjectURL(file));
-                        }}
-                      />
-                    </Button>
-                    <Typography sx={{ fontFamily: fontBody, fontSize: "0.7rem", color: textMuted }}>
-                      JPEG, PNG, WebP · 5MB
-                    </Typography>
+                      {currentUser?.role || "admin"}
+                    </Box>
                   </Stack>
                 </Box>
               </Box>
 
               <TextField
                 label="Full name"
-                value={form.full_name}
-                onChange={(e) => setForm({ ...form, full_name: e.target.value })}
+                value={form.name}
+                onChange={(e) => setForm({ ...form, name: e.target.value })}
                 fullWidth
                 required
                 InputProps={{
@@ -966,7 +910,7 @@ export default function Settings({ user }) {
                               ? passwordStrength === 100
                                 ? successGreen
                                 : BRAND.gold
-                              : "rgba(11,31,58,0.1)",
+                              : "rgba(15,61,62,0.1)",
                           }}
                         />
                       );
@@ -1032,8 +976,8 @@ export default function Settings({ user }) {
                     px: 1.25,
                     py: 1,
                     borderRadius: "12px",
-                    bgcolor: "rgba(241,90,34,0.08)",
-                    border: "1px solid rgba(241,90,34,0.18)",
+                    bgcolor: "rgba(31,107,92,0.08)",
+                    border: "1px solid rgba(31,107,92,0.18)",
                     display: "flex",
                     gap: 1,
                     alignItems: "flex-start",
