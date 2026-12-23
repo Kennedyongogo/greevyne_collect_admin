@@ -18,6 +18,7 @@ import {
   ArrowUpwardRounded,
   DeleteOutlineRounded,
   DescriptionRounded,
+  GroupAddRounded,
   PublishRounded,
   SaveRounded,
   TuneRounded,
@@ -25,6 +26,7 @@ import {
 } from "@mui/icons-material";
 import { apiRequest } from "../../lib/api";
 import { PremiumDialog } from "../Users/usersUi";
+import AssignDialog from "./AssignDialog";
 import {
   accentGold,
   fontBody,
@@ -106,6 +108,7 @@ export default function FormBuilder() {
   const [saving, setSaving] = useState(false);
   const [loadError, setLoadError] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [assignOpen, setAssignOpen] = useState(false);
   const [meta, setMeta] = useState({ title: "", code: "", description: "" });
 
   useEffect(() => {
@@ -304,7 +307,7 @@ export default function FormBuilder() {
           schema: stripBuilderProps(schema),
         },
       });
-      setForm(res.data);
+      setForm((prev) => ({ ...prev, ...res.data }));
       setSchema((prev) => dropNewFlags(prev));
       setDirty(false);
       if (!quiet) toastSuccess(res.message);
@@ -322,7 +325,10 @@ export default function FormBuilder() {
     try {
       const res = await apiRequest(`/forms/${id}/status`, { method: "PATCH", body: { status: "published" } });
       setForm((prev) => ({ ...prev, ...res.data }));
-      toastSuccess(res.message, "Enumerators can now fill it in.");
+      toastSuccess(
+        res.message,
+        form.assigned_count ? "Assigned enumerators will see it in the mobile app." : "Assign enumerators so they can see it in the mobile app."
+      );
     } catch (e) {
       alertError("Could not publish", e.message);
     }
@@ -371,8 +377,11 @@ export default function FormBuilder() {
             <Button startIcon={<TuneRounded />} onClick={() => setSettingsOpen(true)} sx={ghostBtnSx}>
               Details
             </Button>
+            <Button startIcon={<GroupAddRounded />} onClick={() => setAssignOpen(true)} sx={ghostBtnSx}>
+              Assign{form.assigned_count ? ` (${form.assigned_count})` : ""}
+            </Button>
             <Button startIcon={<VisibilityRounded />} onClick={preview} sx={ghostBtnSx}>
-              {form.status === "published" ? "Fill" : "Preview"}
+              Preview
             </Button>
             {form.status === "draft" ? (
               <Button startIcon={<PublishRounded />} onClick={publish} sx={{ ...ghostBtnSx, color: accentGold }}>
@@ -570,6 +579,13 @@ export default function FormBuilder() {
           </Box>
         </Box>
       </Box>
+
+      <AssignDialog
+        form={form}
+        open={assignOpen}
+        onClose={() => setAssignOpen(false)}
+        onSaved={(count) => setForm((prev) => ({ ...prev, assigned_count: count }))}
+      />
 
       <PremiumDialog
         open={settingsOpen}

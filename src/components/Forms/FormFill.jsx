@@ -6,8 +6,8 @@ import {
   CheckCircleRounded,
   ChevronLeftRounded,
   ChevronRightRounded,
+  FactCheckRounded,
   RestartAltRounded,
-  SendRounded,
 } from "@mui/icons-material";
 import Swal from "sweetalert2";
 import { apiRequest } from "../../lib/api";
@@ -22,26 +22,11 @@ import {
   textSecondary,
   warmCream,
 } from "../Users/usersShared";
-import { StatusChip, accentTopSx, alertError, confirmDanger, formsPageSx, panelSx } from "./formsUi";
+import { StatusChip, accentTopSx, formsPageSx, panelSx } from "./formsUi";
 import { SectionFields } from "./FormRenderer";
 import { isRelevant, sectionErrors, visibleValues } from "./formLogic";
 
-const draftKey = (id) => `collect:fill-draft:${id}`;
-
-function newUuid() {
-  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
-  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 12)}`;
-}
-
-function readDraft(id) {
-  try {
-    const raw = localStorage.getItem(draftKey(id));
-    return raw ? JSON.parse(raw) : null;
-  } catch {
-    return null;
-  }
-}
-
+/** Admin preview: walks through the form exactly as the mobile app will, without saving anything. */
 export default function FormFill() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -50,38 +35,17 @@ export default function FormFill() {
   const [data, setData] = useState({});
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState({});
-  const [serverErrors, setServerErrors] = useState([]);
-  const [submitting, setSubmitting] = useState(false);
-  const [restored, setRestored] = useState(false);
-  const session = useRef({ uuid: newUuid(), startedAt: new Date().toISOString() });
   const topRef = useRef(null);
 
   useEffect(() => {
     let alive = true;
     apiRequest(`/forms/${id}`)
-      .then((res) => {
-        if (!alive) return;
-        setForm(res.data);
-        const saved = readDraft(id);
-        if (saved?.data && Object.keys(saved.data).length) {
-          setData(saved.data);
-          session.current = { uuid: saved.uuid || newUuid(), startedAt: saved.startedAt || new Date().toISOString() };
-          setRestored(true);
-        }
-      })
+      .then((res) => alive && setForm(res.data))
       .catch((e) => alive && setLoadError(e.message));
     return () => {
       alive = false;
     };
   }, [id]);
-
-  const live = form?.status === "published";
-
-  useEffect(() => {
-    if (!form || !live) return;
-    if (Object.keys(data).length === 0) localStorage.removeItem(draftKey(id));
-    else localStorage.setItem(draftKey(id), JSON.stringify({ data, uuid: session.current.uuid, startedAt: session.current.startedAt }));
-  }, [data, form, id, live]);
 
   const sections = useMemo(() => form?.schema?.sections || [], [form]);
   const context = useMemo(() => visibleValues(form?.schema, data), [form, data]);
@@ -100,11 +64,9 @@ export default function FormFill() {
   if (!form) {
     return (
       <Box sx={formsPageSx}>
-        <Box>
-          <Skeleton variant="rounded" height={72} sx={{ borderRadius: "18px", mb: 1.5 }} />
-          <Skeleton variant="rounded" height={46} sx={{ borderRadius: "14px", mb: 1.5 }} />
-          <Skeleton variant="rounded" height={420} sx={{ borderRadius: "18px" }} />
-        </Box>
+        <Skeleton variant="rounded" height={72} sx={{ borderRadius: "18px", mb: 1.5 }} />
+        <Skeleton variant="rounded" height={46} sx={{ borderRadius: "14px", mb: 1.5 }} />
+        <Skeleton variant="rounded" height={420} sx={{ borderRadius: "18px" }} />
       </Box>
     );
   }
@@ -124,6 +86,11 @@ export default function FormFill() {
 
   const checkSection = (idx) => sectionErrors(sections[idx], data, context);
 
+  const showErrors = (found) => {
+    setErrors(found);
+    setTimeout(() => document.getElementById(`q-${Object.keys(found)[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
+  };
+
   const goTo = (idx) => {
     setErrors({});
     setStep(idx);
@@ -132,82 +99,32 @@ export default function FormFill() {
 
   const next = () => {
     const found = checkSection(step);
-    if (Object.keys(found).length) {
-      setErrors(found);
-      document.getElementById(`q-${Object.keys(found)[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" });
-      return;
+    if (Object.keys(found).length) showErrors(found);
+    else goTo(step + 1);
+  };
+
+  const finish = () => {
+    for (let i = 0; i < sections.length; i += 1) {
+      const found = checkSection(i);
+      if (Object.keys(found).length) {
+        setStep(i);
+        showErrors(found);
+        return;
+      }
     }
-    goTo(step + 1);
+    Swal.fire({
+      icon: "success",
+      title: "Everything checks out",
+      text: "This is a preview, so nothing was saved. Enumerators collect data in the mobile app.",
+      confirmButtonColor: primaryGreen,
+    });
   };
 
   const resetAll = () => {
     setData({});
     setErrors({});
-    setServerErrors([]);
     setStep(0);
-    setRestored(false);
-    session.current = { uuid: newUuid(), startedAt: new Date().toISOString() };
-    localStorage.removeItem(draftKey(id));
     scrollTop();
-  };
-
-  const submit = async () => {
-    for (let i = 0; i < sections.length; i += 1) {
-      const found = checkSection(i);
-      if (Object.keys(found).length) {
-        setStep(i);
-        setErrors(found);
-        setTimeout(() => document.getElementById(`q-${Object.keys(found)[0]}`)?.scrollIntoView({ behavior: "smooth", block: "center" }), 80);
-        return;
-      }
-    }
-
-    if (!live) {
-      Swal.fire({
-        icon: "success",
-        title: "Everything checks out",
-        text: "This is a preview, so nothing was saved. Publish the form to start collecting data.",
-        confirmButtonColor: primaryGreen,
-      });
-      return;
-    }
-
-    setSubmitting(true);
-    setServerErrors([]);
-    try {
-      await apiRequest(`/forms/${id}/submissions`, {
-        method: "POST",
-        body: {
-          data,
-          client_uuid: session.current.uuid,
-          started_at: session.current.startedAt,
-          completed_at: new Date().toISOString(),
-          device_info: `Web · ${navigator.userAgent}`.slice(0, 255),
-        },
-      });
-      localStorage.removeItem(draftKey(id));
-      const result = await Swal.fire({
-        icon: "success",
-        title: "Submission saved",
-        text: "The answers were uploaded.",
-        showCancelButton: true,
-        confirmButtonText: "Fill another",
-        cancelButtonText: "View data",
-        confirmButtonColor: primaryGreen,
-        cancelButtonColor: accentGold,
-      });
-      if (result.isConfirmed) resetAll();
-      else navigate(`/forms/${id}/data`);
-    } catch (e) {
-      if (e.errors?.length) {
-        setServerErrors(e.errors);
-        scrollTop();
-      } else {
-        alertError("Could not submit", e.message);
-      }
-    } finally {
-      setSubmitting(false);
-    }
   };
 
   const answeredIn = (s) =>
@@ -232,46 +149,19 @@ export default function FormFill() {
                 {form.code ? `${form.code} · ` : ""}v{form.version} · Section {step + 1} of {sections.length}
               </Typography>
             </Box>
-            <Button
-              startIcon={<RestartAltRounded />}
-              onClick={async () => {
-                if (Object.keys(data).length && !(await confirmDanger("Clear all answers?", "Every answer on this form will be cleared.", "Clear"))) return;
-                resetAll();
-              }}
-              sx={{ ...ghostBtnSx, display: { xs: "none", sm: "inline-flex" } }}
-            >
-              Start over
+            <Button startIcon={<RestartAltRounded />} onClick={resetAll} sx={{ ...ghostBtnSx, display: { xs: "none", sm: "inline-flex" } }}>
+              Clear answers
             </Button>
           </Stack>
         </Box>
 
-        {!live ? (
-          <Alert severity="info" sx={{ mb: 1.5, borderRadius: "12px" }}>
-            {form.status === "closed"
-              ? "This form is closed, so answers here are not saved."
-              : "Preview mode — this form is a draft, so answers are not saved. Publish it to collect data."}
-          </Alert>
-        ) : null}
-        {restored ? (
-          <Alert severity="success" sx={{ mb: 1.5, borderRadius: "12px" }} onClose={() => setRestored(false)}>
-            Your unsent answers from last time were restored.
-          </Alert>
-        ) : null}
-        {serverErrors.length ? (
-          <Alert severity="error" sx={{ mb: 1.5, borderRadius: "12px" }} onClose={() => setServerErrors([])}>
-            <Typography sx={{ fontWeight: 700, mb: 0.5 }}>Some answers need attention:</Typography>
-            {serverErrors.map((err, i) => (
-              <Typography key={i} sx={{ fontSize: "0.85rem" }}>
-                • {err.message?.startsWith(err.field) ? err.message : `${err.field}: ${err.message}`}
-              </Typography>
-            ))}
-          </Alert>
-        ) : null}
+        <Alert severity="info" sx={{ mb: 1.5, borderRadius: "12px" }}>
+          Preview — try the questions and conditions here; nothing is saved. Assigned enumerators collect data in the mobile app.
+        </Alert>
 
         <Stack direction="row" spacing={0.75} sx={{ overflowX: "auto", pb: 0.75, mb: 1 }}>
           {sections.map((s, i) => {
             const active = i === step;
-            const count = answeredIn(s);
             return (
               <Box
                 key={s.id}
@@ -298,7 +188,7 @@ export default function FormFill() {
                   "&:hover": { bgcolor: active ? primaryGreen : warmCream },
                 }}
               >
-                {count > 0 && !active ? <CheckCircleRounded sx={{ fontSize: "0.95rem", color: accentGold }} /> : null}
+                {answeredIn(s) > 0 && !active ? <CheckCircleRounded sx={{ fontSize: "0.95rem", color: accentGold }} /> : null}
                 <Box component="span" sx={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
                   {s.title}
                 </Box>
@@ -321,8 +211,8 @@ export default function FormFill() {
           </Button>
           <Box sx={{ flex: 1 }} />
           {isLast ? (
-            <Button variant="contained" endIcon={<SendRounded />} onClick={submit} disabled={submitting} sx={primaryBtnSx}>
-              {submitting ? "Submitting…" : live ? "Submit" : "Check answers"}
+            <Button variant="contained" endIcon={<FactCheckRounded />} onClick={finish} sx={primaryBtnSx}>
+              Check answers
             </Button>
           ) : (
             <Button variant="contained" endIcon={<ChevronRightRounded />} onClick={next} sx={primaryBtnSx}>

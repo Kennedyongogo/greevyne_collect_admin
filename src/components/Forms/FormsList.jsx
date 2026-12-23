@@ -22,8 +22,8 @@ import {
   DeleteOutlineRounded,
   DescriptionRounded,
   EditNoteRounded,
+  GroupAddRounded,
   MoreVertRounded,
-  PlayArrowRounded,
   PublishRounded,
   SearchRounded,
   TableViewRounded,
@@ -32,6 +32,7 @@ import {
 } from "@mui/icons-material";
 import { apiRequest } from "../../lib/api";
 import { RoleTabs, PremiumDialog } from "../Users/usersUi";
+import AssignDialog from "./AssignDialog";
 import {
   accentGold,
   fontBody,
@@ -88,8 +89,7 @@ function FormCardSkeleton() {
   );
 }
 
-function FormCard({ form, onOpenMenu, navigate }) {
-  const canFill = form.status === "published";
+function FormCard({ form, onOpenMenu, onAssign, navigate }) {
   return (
     <Box sx={{ ...panelSx, ...accentTopSx, p: 2, display: "flex", flexDirection: "column", minWidth: 0 }}>
       <Stack direction="row" alignItems="center" spacing={0.75} sx={{ mb: 1 }}>
@@ -125,10 +125,17 @@ function FormCard({ form, onOpenMenu, navigate }) {
         </Typography>
       ) : null}
       <Stack direction="row" spacing={3} sx={{ mt: 1.75 }}>
-        <Stat label="Sections" value={form.section_count} />
         <Stat label="Questions" value={form.question_count} />
+        <Box onClick={() => onAssign(form)} sx={{ cursor: "pointer", "&:hover p:first-of-type": { color: accentGold } }}>
+          <Stat label="Enumerators" value={form.assigned_count ?? 0} />
+        </Box>
         <Stat label="Submissions" value={form.submission_count} />
       </Stack>
+      {form.status === "published" && !form.assigned_count ? (
+        <Typography sx={{ color: "#A87800", fontSize: "0.75rem", fontWeight: 700, mt: 1 }}>
+          Published but not assigned — no enumerator can see it yet.
+        </Typography>
+      ) : null}
       <Typography sx={{ color: textMuted, fontSize: "0.74rem", mt: 1.25 }}>Updated {formatDateTime(form.updated_at)}</Typography>
       <Box sx={{ flex: 1 }} />
       <Divider sx={{ my: 1.5, borderColor: "rgba(15,61,62,0.08)" }} />
@@ -143,11 +150,11 @@ function FormCard({ form, onOpenMenu, navigate }) {
         </Button>
         <Button
           size="small"
-          startIcon={canFill ? <PlayArrowRounded /> : <VisibilityRounded />}
+          startIcon={<VisibilityRounded />}
           onClick={() => navigate(`/forms/${form.id}/fill`)}
           sx={{ ...ghostBtnSx, color: primaryGreen, flex: 1 }}
         >
-          {canFill ? "Fill" : "Preview"}
+          Preview
         </Button>
         <Button
           size="small"
@@ -172,6 +179,7 @@ export default function FormsList() {
   const [createOpen, setCreateOpen] = useState(false);
   const [draft, setDraft] = useState(EMPTY_FORM);
   const [busy, setBusy] = useState(false);
+  const [assignForm, setAssignForm] = useState(null);
 
   const load = useCallback(async () => {
     try {
@@ -225,9 +233,15 @@ export default function FormsList() {
       } else if (action === "duplicate") {
         const res = await apiRequest(`/forms/${form.id}/duplicate`, { method: "POST" });
         toastSuccess("Form duplicated", `"${res.data.title}" was created as a draft.`);
+      } else if (action === "assign") {
+        setAssignForm(form);
+        return;
       } else {
         const res = await apiRequest(`/forms/${form.id}/status`, { method: "PATCH", body: { status: action } });
-        toastSuccess(res.message);
+        toastSuccess(
+          res.message,
+          action === "published" && !form.assigned_count ? "Assign enumerators so they can see it in the mobile app." : undefined
+        );
       }
       load();
     } catch (e) {
@@ -307,7 +321,13 @@ export default function FormsList() {
         {forms == null
           ? Array.from({ length: 3 }, (_, i) => <FormCardSkeleton key={i} />)
           : visible.map((form) => (
-              <FormCard key={form.id} form={form} navigate={navigate} onOpenMenu={(anchor, f) => setMenu({ anchor, form: f })} />
+              <FormCard
+                key={form.id}
+                form={form}
+                navigate={navigate}
+                onAssign={setAssignForm}
+                onOpenMenu={(anchor, f) => setMenu({ anchor, form: f })}
+              />
             ))}
       </Box>
 
@@ -326,6 +346,12 @@ export default function FormsList() {
       ) : null}
 
       <Menu anchorEl={menu?.anchor} open={Boolean(menu)} onClose={closeMenu} slotProps={{ paper: { sx: { borderRadius: "12px", minWidth: 200 } } }}>
+        <MenuItem onClick={() => runAction("assign")}>
+          <ListItemIcon>
+            <GroupAddRounded fontSize="small" />
+          </ListItemIcon>
+          Assign enumerators
+        </MenuItem>
         {menuForm?.status !== "published" ? (
           <MenuItem onClick={() => runAction("published")}>
             <ListItemIcon>
@@ -364,6 +390,13 @@ export default function FormsList() {
           Delete
         </MenuItem>
       </Menu>
+
+      <AssignDialog
+        form={assignForm}
+        open={Boolean(assignForm)}
+        onClose={() => setAssignForm(null)}
+        onSaved={(count) => setForms((prev) => prev.map((f) => (f.id === assignForm?.id ? { ...f, assigned_count: count } : f)))}
+      />
 
       <PremiumDialog
         open={createOpen}

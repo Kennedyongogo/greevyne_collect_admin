@@ -367,10 +367,14 @@ export default function FormData() {
                     <Typography sx={{ color: textSecondary, fontWeight: 600, mt: 1 }}>
                       {from || to ? "No submissions in this date range." : "No submissions yet."}
                     </Typography>
-                    {form?.status === "published" && !from && !to ? (
-                      <Button onClick={() => navigate(`/forms/${id}/fill`)} sx={{ mt: 1, color: accentGold, fontWeight: 700, textTransform: "none" }}>
-                        Fill the form
-                      </Button>
+                    {!from && !to ? (
+                      <Typography sx={{ color: textMuted, fontSize: "0.82rem", mt: 0.5 }}>
+                        {form?.status !== "published"
+                          ? "Publish the form and assign enumerators to start collecting in the mobile app."
+                          : form?.assigned_count
+                            ? "Uploads from assigned enumerators' mobile apps will appear here."
+                            : "Assign enumerators so they can collect this form in the mobile app."}
+                      </Typography>
                     ) : null}
                   </TableCell>
                 </TableRow>
