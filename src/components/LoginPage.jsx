@@ -271,7 +271,7 @@ export default function LoginPage() {
         return;
       }
       if (authed.role !== "admin" || ADMIN_PORTAL_LOGIN_BLOCKED_ROLES.includes(authed.role)) {
-        fail("This portal is for Greevyne Collect admin and enumerator staff.");
+        fail("The web portal is for administrators. Enumerators sign in on the Greevyne Collect mobile app.");
         return;
       }
       savePortalSession(authed, token);

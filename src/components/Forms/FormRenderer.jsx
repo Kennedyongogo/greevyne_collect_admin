@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   Box,
   Button,
@@ -133,6 +133,14 @@ function GpsInput({ value, onChange, error }) {
   const [locating, setLocating] = useState(false);
   const [gpsError, setGpsError] = useState("");
   const current = value && typeof value === "object" ? value : {};
+  const autoTried = useRef(false);
+
+  useEffect(() => {
+    if (autoTried.current || current.lat != null) return;
+    autoTried.current = true;
+    capture();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const capture = () => {
     if (!navigator.geolocation) {
@@ -149,6 +157,7 @@ function GpsInput({ value, onChange, error }) {
           lng: Number(longitude.toFixed(7)),
           ...(altitude != null ? { alt: Math.round(altitude * 10) / 10 } : {}),
           ...(accuracy != null ? { accuracy: Math.round(accuracy * 10) / 10 } : {}),
+          captured_at: new Date().toISOString(),
         });
         setLocating(false);
       },

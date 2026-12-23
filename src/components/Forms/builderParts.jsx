@@ -103,6 +103,7 @@ export function newBuilderField(type, taken) {
   const year = new Date().getFullYear();
   const key = uniqueKey(type === "table" ? "table" : "question", taken);
   const field = { key, label: "", type, required: false, __uid: newId(), __new: true };
+  if (type === "gps") field.geometry = "point";
   if (type === "select_one" || type === "select_multiple") {
     field.options = [
       { value: "option_1", label: "Option 1" },
@@ -648,6 +649,8 @@ function retype(field, type) {
   if (type === "table" && !next.table) next.table = newBuilderField("table", new Set()).table;
   if (type !== "table") delete next.table;
   if (type === "note") delete next.required;
+  if (type === "gps") next.geometry = "point";
+  else delete next.geometry;
   return next;
 }
 
@@ -728,6 +731,12 @@ function FieldEditor({ field, onChange, isColumn, scopeFields, takenKeys, formKe
           <TextField label="Minimum" value={field.min ?? ""} onChange={(e) => set({ min: numberOrUndefined(e.target.value) })} sx={{ ...smallInputSx, flex: 1 }} />
           <TextField label="Maximum" value={field.max ?? ""} onChange={(e) => set({ max: numberOrUndefined(e.target.value) })} sx={{ ...smallInputSx, flex: 1 }} />
         </Stack>
+      ) : null}
+
+      {field.type === "gps" ? (
+        <Typography sx={{ fontFamily: fontBody, fontSize: "0.8rem", color: textMuted }}>
+          The mobile app captures this point automatically when the question opens.
+        </Typography>
       ) : null}
 
       {["select_one", "select_multiple"].includes(field.type) ? (

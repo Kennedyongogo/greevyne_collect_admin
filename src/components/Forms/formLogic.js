@@ -10,7 +10,7 @@ export const FIELD_TYPES = [
   { value: "select_one", label: "Single choice" },
   { value: "select_multiple", label: "Multiple choice" },
   { value: "yes_no", label: "Yes / No" },
-  { value: "gps", label: "GPS location" },
+  { value: "gps", label: "Geometry · Point" },
   { value: "note", label: "Note (no answer)" },
   { value: "table", label: "Table / yearly record" },
 ];
