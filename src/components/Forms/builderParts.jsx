@@ -104,6 +104,7 @@ export function newBuilderField(type, taken) {
   const key = uniqueKey(type === "table" ? "table" : "question", taken);
   const field = { key, label: "", type, required: false, __uid: newId(), __new: true };
   if (type === "gps") field.geometry = "point";
+  if (type === "image") field.max_photos = 1;
   if (type === "select_one" || type === "select_multiple") {
     field.options = [
       { value: "option_1", label: "Option 1" },
@@ -128,7 +129,7 @@ function opsForField(field) {
   if (field.type === "select_multiple") return ["contains", "answered", "not_answered"];
   if (["select_one", "yes_no"].includes(field.type)) return ["equals", "not_equals", "in", "not_in", "answered", "not_answered"];
   if (["integer", "decimal"].includes(field.type)) return ["equals", "not_equals", "gt", "gte", "lt", "lte", "answered", "not_answered"];
-  if (field.type === "gps") return ["answered", "not_answered"];
+  if (["gps", "image"].includes(field.type)) return ["answered", "not_answered"];
   return ["equals", "not_equals", "answered", "not_answered"];
 }
 
@@ -651,6 +652,8 @@ function retype(field, type) {
   if (type === "note") delete next.required;
   if (type === "gps") next.geometry = "point";
   else delete next.geometry;
+  if (type === "image") next.max_photos = next.max_photos || 1;
+  else delete next.max_photos;
   return next;
 }
 
@@ -737,6 +740,27 @@ function FieldEditor({ field, onChange, isColumn, scopeFields, takenKeys, formKe
         <Typography sx={{ fontFamily: fontBody, fontSize: "0.8rem", color: textMuted }}>
           The mobile app captures this point automatically when the question opens.
         </Typography>
+      ) : null}
+
+      {field.type === "image" ? (
+        <Stack direction={{ xs: "column", sm: "row" }} spacing={1.25} alignItems={{ sm: "center" }}>
+          <TextField
+            select
+            label="Photos allowed"
+            value={field.max_photos || 1}
+            onChange={(e) => set({ max_photos: Number(e.target.value) })}
+            sx={{ ...smallInputSx, width: { xs: "100%", sm: 180 } }}
+          >
+            {Array.from({ length: 10 }, (_, i) => i + 1).map((n) => (
+              <MenuItem key={n} value={n}>
+                {n === 1 ? "1 photo" : `Up to ${n} photos`}
+              </MenuItem>
+            ))}
+          </TextField>
+          <Typography sx={{ fontFamily: fontBody, fontSize: "0.8rem", color: textMuted }}>
+            Enumerators take the photo with the phone camera (or pick one from the gallery).
+          </Typography>
+        </Stack>
       ) : null}
 
       {["select_one", "select_multiple"].includes(field.type) ? (
@@ -911,6 +935,6 @@ export function FieldCard({
 export const ADD_TYPE_GROUPS = [
   { title: "Text & numbers", types: ["text", "textarea", "integer", "decimal"] },
   { title: "Choices", types: ["yes_no", "select_one", "select_multiple"] },
-  { title: "Date & place", types: ["date", "month", "gps"] },
+  { title: "Date, place & media", types: ["date", "month", "gps", "image"] },
   { title: "Layout", types: ["table", "note"] },
 ];

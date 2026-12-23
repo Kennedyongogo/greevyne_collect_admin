@@ -11,6 +11,7 @@ export const FIELD_TYPES = [
   { value: "select_multiple", label: "Multiple choice" },
   { value: "yes_no", label: "Yes / No" },
   { value: "gps", label: "Geometry · Point" },
+  { value: "image", label: "Photo / Image" },
   { value: "note", label: "Note (no answer)" },
   { value: "table", label: "Table / yearly record" },
 ];
@@ -151,6 +152,7 @@ export function newField(type, taken, { label = "" } = {}) {
       { value: "option_2", label: "Option 2" },
     ];
   }
+  if (type === "image") field.max_photos = 1;
   if (type === "table") {
     const year = new Date().getFullYear();
     field.table = {
@@ -206,6 +208,10 @@ export function formatAnswer(field, value) {
     if (value.accuracy != null) parts.push(`±${Math.round(value.accuracy)} m`);
     return parts.join(" · ");
   }
+  if (field.type === "image") {
+    const n = Array.isArray(value) ? value.length : 0;
+    return `${n} photo${n === 1 ? "" : "s"}`;
+  }
   return `${value}${field.unit && ["integer", "decimal"].includes(field.type) ? ` ${field.unit}` : ""}`;
 }
 
@@ -226,7 +232,7 @@ export function sectionErrors(section, data, context) {
       continue;
     }
     if (field.required && isBlank(value)) {
-      errors[field.key] = "This question is required";
+      errors[field.key] = field.type === "image" ? "Add at least one photo" : "This question is required";
       continue;
     }
     if (!isBlank(value) && ["integer", "decimal"].includes(field.type)) {

@@ -33,6 +33,26 @@ export async function apiRequest(path, { method = "GET", body, query } = {}) {
   return payload;
 }
 
+/** Public URL of a stored upload (photo answers keep only the relative `path`). */
+export function fileUrl(path) {
+  return `/api/files/${path}`;
+}
+
+/** Uploads one image file; resolves to { path, mime, size } for use as a photo answer. */
+export async function uploadPhoto(file) {
+  const response = await fetch(buildUrl("/uploads/photos"), {
+    method: "POST",
+    headers: {
+      "Content-Type": file.type || "application/octet-stream",
+      Authorization: `Bearer ${getPortalToken() || ""}`,
+    },
+    body: file,
+  });
+  const payload = await response.json().catch(() => ({}));
+  if (!response.ok || payload.success === false) throw new Error(payload.message || `Upload failed (${response.status})`);
+  return payload.data;
+}
+
 /** Downloads an authenticated file response, using the server's filename when it sends one. */
 export async function downloadFile(path, { query, fallbackName = "download" } = {}) {
   const response = await fetch(buildUrl(path, query), {

@@ -24,7 +24,12 @@ import {
   DeleteOutlineRounded,
   InfoOutlined,
   MyLocationRounded,
+  DownloadRounded,
+  PhotoCameraRounded,
+  ZoomInRounded,
 } from "@mui/icons-material";
+import { fileUrl, uploadPhoto } from "../../lib/api";
+import PhotoViewer, { downloadPhoto } from "./PhotoViewer";
 import {
   accentGold,
   fontBody,
@@ -35,7 +40,7 @@ import {
   textSecondary,
   warmCream,
 } from "../Users/usersShared";
-import { tableHeadSx } from "./formsUi";
+import { alertError, tableHeadSx } from "./formsUi";
 import { formatAnswer, isBlank, isRelevant, optionsFor } from "./formLogic";
 
 const CHIP_LIMIT = 8;
@@ -218,6 +223,136 @@ function GpsInput({ value, onChange, error }) {
   );
 }
 
+/** Thumbnails of photo answers; clicking one opens the full-screen viewer (zoom, browse, download). */
+export function PhotoGallery({ photos, onRemove, size = 96, title }) {
+  const list = Array.isArray(photos) ? photos : [];
+  const [viewing, setViewing] = useState(null);
+  return (
+    <Stack direction="row" flexWrap="wrap" useFlexGap gap={1}>
+      {list.map((photo, idx) => (
+        <Box
+          key={photo.path}
+          sx={{
+            position: "relative",
+            width: size,
+            height: size,
+            borderRadius: "12px",
+            overflow: "hidden",
+            border: "1px solid rgba(15,61,62,0.14)",
+            bgcolor: warmCream,
+            "&:hover .photo-actions": { opacity: 1 },
+          }}
+        >
+          <Box
+            component="button"
+            type="button"
+            onClick={() => setViewing(idx)}
+            aria-label={`View photo ${idx + 1}`}
+            sx={{ display: "block", width: "100%", height: "100%", p: 0, border: 0, cursor: "zoom-in", bgcolor: "transparent" }}
+          >
+            <Box component="img" src={fileUrl(photo.path)} alt={`Photo ${idx + 1}`} loading="lazy" sx={{ width: "100%", height: "100%", objectFit: "cover", display: "block" }} />
+          </Box>
+          {!onRemove ? (
+            <Stack
+              className="photo-actions"
+              direction="row"
+              spacing={0.5}
+              sx={{ position: "absolute", left: 4, bottom: 4, opacity: { xs: 1, md: 0 }, transition: "opacity 0.15s ease" }}
+            >
+              <Tooltip title="View full size">
+                <IconButton size="small" onClick={() => setViewing(idx)} sx={{ bgcolor: "rgba(0,0,0,0.55)", color: "#fff", p: 0.4, "&:hover": { bgcolor: "rgba(0,0,0,0.75)" } }}>
+                  <ZoomInRounded sx={{ fontSize: "1rem" }} />
+                </IconButton>
+              </Tooltip>
+              <Tooltip title="Download">
+                <IconButton
+                  size="small"
+                  onClick={() => downloadPhoto(photo, idx, title).catch((e) => alertError("Download failed", e.message))}
+                  sx={{ bgcolor: "rgba(224,161,6,0.9)", color: "#fff", p: 0.4, "&:hover": { bgcolor: "#E0A106" } }}
+                >
+                  <DownloadRounded sx={{ fontSize: "1rem" }} />
+                </IconButton>
+              </Tooltip>
+            </Stack>
+          ) : null}
+          {onRemove ? (
+            <IconButton
+              size="small"
+              aria-label="Remove photo"
+              onClick={() => onRemove(idx)}
+              sx={{ position: "absolute", top: 4, right: 4, bgcolor: "rgba(0,0,0,0.55)", color: "#fff", p: 0.35, "&:hover": { bgcolor: "rgba(155,44,26,0.9)" } }}
+            >
+              <DeleteOutlineRounded sx={{ fontSize: "1rem" }} />
+            </IconButton>
+          ) : null}
+        </Box>
+      ))}
+      <PhotoViewer photos={list} index={viewing} onIndexChange={setViewing} onClose={() => setViewing(null)} title={title} />
+    </Stack>
+  );
+}
+
+function ImageInput({ field, value, onChange }) {
+  const [uploading, setUploading] = useState(false);
+  const [uploadError, setUploadError] = useState("");
+  const inputRef = useRef(null);
+  const photos = Array.isArray(value) ? value : [];
+  const max = Number(field.max_photos) || 1;
+
+  const addFiles = async (files) => {
+    const room = max - photos.length;
+    const chosen = Array.from(files || []).slice(0, Math.max(room, 0));
+    if (!chosen.length) return;
+    setUploading(true);
+    setUploadError("");
+    const added = [];
+    try {
+      for (const file of chosen) {
+        const stored = await uploadPhoto(file);
+        added.push({ path: stored.path, size: stored.size, captured_at: new Date(file.lastModified || Date.now()).toISOString() });
+      }
+    } catch (e) {
+      setUploadError(e.message);
+    } finally {
+      if (added.length) onChange([...photos, ...added]);
+      setUploading(false);
+      if (inputRef.current) inputRef.current.value = "";
+    }
+  };
+
+  return (
+    <Stack spacing={1.25}>
+      {photos.length ? (
+        <PhotoGallery
+          photos={photos}
+          onRemove={(idx) => {
+            const next = photos.filter((_, i) => i !== idx);
+            onChange(next.length ? next : null);
+          }}
+        />
+      ) : null}
+      {photos.length < max ? (
+        <Box>
+          <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" capture="environment" multiple={max - photos.length > 1} hidden onChange={(e) => addFiles(e.target.files)} />
+          <Button
+            variant="outlined"
+            startIcon={<PhotoCameraRounded />}
+            disabled={uploading}
+            onClick={() => inputRef.current?.click()}
+            sx={{ fontFamily: fontBody, fontWeight: 700, textTransform: "none", borderRadius: "10px", borderColor: accentGold, color: accentGold }}
+          >
+            {uploading ? "Uploading…" : photos.length ? "Add another photo" : "Add photo"}
+          </Button>
+          <Typography component="span" sx={{ ml: 1.25, color: textMuted, fontSize: "0.78rem" }}>
+            {photos.length}/{max}
+          </Typography>
+        </Box>
+      ) : null}
+      {uploadError ? <Typography sx={{ color: "#9B2C1A", fontSize: "0.8rem", fontWeight: 600 }}>{uploadError}</Typography> : null}
+    </Stack>
+  );
+}
+
 /** Input for any non-table question type. `compact` is used inside table cells. */
 export function FieldInput({ field, value, onChange, error, compact = false }) {
   const sx = compact ? compactInputSx : inputSx;
@@ -285,6 +420,8 @@ export function FieldInput({ field, value, onChange, error, compact = false }) {
     }
     case "gps":
       return <GpsInput value={value} onChange={onChange} error={error} />;
+    case "image":
+      return <ImageInput field={field} value={value} onChange={onChange} />;
     default:
       return null;
   }
@@ -465,6 +602,8 @@ function QuestionBlock({ field, value, onChange, error, context, readOnly }) {
       <Box sx={{ mt: 1 }}>
         {field.type === "table" ? (
           <TableInput field={field} value={value} onChange={onChange} context={context} readOnly={readOnly} />
+        ) : readOnly && field.type === "image" && !isBlank(value) ? (
+          <PhotoGallery photos={value} size={120} title={field.label} />
         ) : readOnly ? (
           <Typography sx={{ fontWeight: 600, color: isBlank(value) ? textMuted : textSecondary, fontSize: "0.9rem", whiteSpace: "pre-wrap" }}>
             {isBlank(value) ? "Not answered" : formatAnswer(field, value)}
