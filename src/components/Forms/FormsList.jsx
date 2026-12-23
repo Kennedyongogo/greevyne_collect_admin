@@ -31,6 +31,7 @@ import {
   VisibilityRounded,
 } from "@mui/icons-material";
 import { apiRequest } from "../../lib/api";
+import useLiveRefresh from "../../lib/useLiveRefresh";
 import { RoleTabs, PremiumDialog } from "../Users/usersUi";
 import AssignDialog from "./AssignDialog";
 import {
@@ -181,12 +182,13 @@ export default function FormsList() {
   const [busy, setBusy] = useState(false);
   const [assignForm, setAssignForm] = useState(null);
 
-  const load = useCallback(async () => {
+  const load = useCallback(async ({ silent = false } = {}) => {
     try {
       const res = await apiRequest("/forms");
       setForms(res.data || []);
       setError("");
     } catch (e) {
+      if (silent) return;
       setError(e.message);
       setForms((prev) => prev || []);
     }
@@ -195,6 +197,8 @@ export default function FormsList() {
   useEffect(() => {
     load();
   }, [load]);
+
+  useLiveRefresh(load);
 
   const counts = useMemo(() => {
     if (!forms) return null;

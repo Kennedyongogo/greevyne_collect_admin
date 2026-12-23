@@ -37,6 +37,7 @@ import {
 } from "recharts";
 import { getPortalUser } from "../auth/portalAuth";
 import { apiRequest } from "../lib/api";
+import useLiveRefresh from "../lib/useLiveRefresh";
 import { BRAND, initialsFromName } from "../components/brand";
 import { formsPageSx } from "../components/Forms/formsUi";
 import { fontBody } from "../components/Users/usersShared";
@@ -70,7 +71,9 @@ function greeting() {
 }
 
 function timeAgo(value) {
-  const diff = Date.now() - new Date(value).getTime();
+  const time = value ? new Date(value).getTime() : NaN;
+  if (Number.isNaN(time)) return "—";
+  const diff = Date.now() - time;
   const minutes = Math.round(diff / 60000);
   if (minutes < 1) return "just now";
   if (minutes < 60) return `${minutes} min ago`;
@@ -109,22 +112,31 @@ export default function Home() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  const load = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const res = await apiRequest("/dashboard", { query: { days, tz: new Date().getTimezoneOffset() } });
-      setData(res.data);
-    } catch (err) {
-      setError(err.message || "Could not load the dashboard.");
-    } finally {
-      setLoading(false);
-    }
-  }, [days]);
+  const load = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!silent) {
+        setLoading(true);
+        setError("");
+      }
+      try {
+        const res = await apiRequest("/dashboard", { query: { days, tz: new Date().getTimezoneOffset() } });
+        setData(res.data);
+        setError("");
+      } catch (err) {
+        // A failed background refresh keeps the last good numbers on screen.
+        if (!silent) setError(err.message || "Could not load the dashboard.");
+      } finally {
+        if (!silent) setLoading(false);
+      }
+    },
+    [days]
+  );
 
   useEffect(() => {
     load();
   }, [load]);
+
+  useLiveRefresh(load);
 
   const k = data?.kpis;
   const first = loading && !data;

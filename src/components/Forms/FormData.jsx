@@ -133,6 +133,103 @@ function DataGuide({ form, tables, hasGps }) {
   );
 }
 
+function EmptySubmissions({ form, filtered }) {
+  return (
+    <Box sx={{ textAlign: "center", py: 6, px: 2 }}>
+      <TableViewRounded sx={{ fontSize: 40, color: "rgba(15,61,62,0.25)" }} />
+      <Typography sx={{ color: textSecondary, fontWeight: 600, mt: 1 }}>
+        {filtered ? "No submissions in this date range." : "No submissions yet."}
+      </Typography>
+      {!filtered ? (
+        <Typography sx={{ color: textMuted, fontSize: "0.82rem", mt: 0.5 }}>
+          {form?.status !== "published"
+            ? "Publish the form and assign enumerators to start collecting in the mobile app."
+            : form?.assigned_count
+              ? "Uploads from assigned enumerators' mobile apps will appear here."
+              : "Assign enumerators so they can collect this form in the mobile app."}
+        </Typography>
+      ) : null}
+    </Box>
+  );
+}
+
+const mobileCardSx = {
+  p: 1.5,
+  borderRadius: "18px",
+  border: "1px solid rgba(15,61,62,0.1)",
+  bgcolor: "var(--kd-surface)",
+  boxShadow: "0 12px 24px -18px rgba(15,61,62,0.35)",
+  position: "relative",
+  overflow: "hidden",
+  "&::before": { content: '""', position: "absolute", left: 0, top: 0, bottom: 0, width: 3, bgcolor: accentGold },
+};
+
+function SubmissionCardSkeletonList({ count = 4 }) {
+  return (
+    <Stack spacing={1.25} sx={{ p: { xs: 1.25, sm: 1.5 } }}>
+      {Array.from({ length: count }, (_, i) => (
+        <Box key={i} sx={mobileCardSx}>
+          <Skeleton width="55%" height={22} />
+          <Skeleton width="35%" height={16} />
+          <Skeleton variant="rounded" height={54} sx={{ borderRadius: "12px", mt: 1.25 }} />
+          <Skeleton variant="rounded" height={32} sx={{ borderRadius: "10px", mt: 1.25 }} />
+        </Box>
+      ))}
+    </Stack>
+  );
+}
+
+function SubmissionMobileCard({ row, index, previewFields, onView, onDelete }) {
+  return (
+    <Box sx={mobileCardSx}>
+      <Stack direction="row" spacing={1} alignItems="flex-start" onClick={onView} sx={{ cursor: "pointer" }}>
+        <Box sx={{ minWidth: 0, flex: 1 }}>
+          <Typography sx={{ fontFamily: fontBody, fontWeight: 800, color: textPrimary, fontSize: "0.95rem", lineHeight: 1.3 }}>
+            {formatDateTime(submittedAt(row))}
+          </Typography>
+          <Typography sx={{ fontFamily: fontBody, fontSize: "0.78rem", color: textSecondary, mt: 0.2, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+            By {row.submitter?.name || "—"}
+          </Typography>
+        </Box>
+        <Stack direction="row" spacing={0.5} sx={{ flexShrink: 0 }}>
+          <Box sx={{ px: 0.9, py: 0.2, borderRadius: 99, bgcolor: "rgba(15,61,62,0.06)", color: textMuted, fontSize: "0.72rem", fontWeight: 800 }}>
+            #{index}
+          </Box>
+          <Box sx={{ px: 0.9, py: 0.2, borderRadius: 99, bgcolor: "rgba(201,154,46,0.14)", color: accentGold, fontSize: "0.72rem", fontWeight: 800 }}>
+            v{row.form_version}
+          </Box>
+        </Stack>
+      </Stack>
+
+      {previewFields.length ? (
+        <Box sx={{ mt: 1.2, p: 1.1, borderRadius: "12px", bgcolor: "rgba(15,61,62,0.035)", display: "grid", gap: 0.8 }}>
+          {previewFields.map((f) => (
+            <Box key={f.key} sx={{ minWidth: 0 }}>
+              <Typography sx={{ fontSize: "0.68rem", fontWeight: 800, color: textMuted, textTransform: "uppercase", letterSpacing: "0.05em", overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
+                {f.label}
+              </Typography>
+              <Typography sx={{ fontSize: "0.85rem", color: textPrimary, fontWeight: 600, wordBreak: "break-word" }}>
+                {isBlank(row.data?.[f.key]) ? <Box component="span" sx={{ color: textMuted, fontWeight: 400 }}>—</Box> : formatAnswer(f, row.data[f.key])}
+              </Typography>
+            </Box>
+          ))}
+        </Box>
+      ) : null}
+
+      <Stack direction="row" spacing={1} sx={{ mt: 1.2 }}>
+        <Button size="small" startIcon={<VisibilityRounded />} onClick={onView} sx={{ ...ghostBtnSx, color: primaryGreen, flex: 1 }}>
+          View
+        </Button>
+        <Tooltip title="Delete">
+          <IconButton size="small" onClick={onDelete} sx={{ color: "#9B2C1A", border: "1px solid rgba(155,44,26,0.2)", borderRadius: "10px" }}>
+            <DeleteOutlineRounded fontSize="small" />
+          </IconButton>
+        </Tooltip>
+      </Stack>
+    </Box>
+  );
+}
+
 export default function FormData() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -331,7 +428,39 @@ export default function FormData() {
       ) : null}
 
       <Box sx={{ ...panelSx, ...accentTopSx }}>
-        <TableContainer sx={{ "& .MuiTableBody-root": { opacity: refreshing && !showSkeleton ? 0.55 : 1, transition: "opacity 0.2s ease" } }}>
+        <Box
+          sx={{
+            display: { xs: "block", md: "none" },
+            opacity: refreshing && !showSkeleton ? 0.55 : 1,
+            transition: "opacity 0.2s ease",
+          }}
+        >
+          {showSkeleton ? (
+            <SubmissionCardSkeletonList />
+          ) : rows.length === 0 ? (
+            <EmptySubmissions form={form} filtered={Boolean(from || to)} />
+          ) : (
+            <Stack spacing={1.35} sx={{ p: { xs: 1.25, sm: 1.5 } }}>
+              {rows.map((row, idx) => (
+                <SubmissionMobileCard
+                  key={row.id}
+                  row={row}
+                  index={page * rowsPerPage + idx + 1}
+                  previewFields={previewFields}
+                  onView={() => openView(row)}
+                  onDelete={() => remove(row)}
+                />
+              ))}
+            </Stack>
+          )}
+        </Box>
+
+        <TableContainer
+          sx={{
+            display: { xs: "none", md: "block" },
+            "& .MuiTableBody-root": { opacity: refreshing && !showSkeleton ? 0.55 : 1, transition: "opacity 0.2s ease" },
+          }}
+        >
           <Table size="small" sx={{ minWidth: 720 }}>
             <TableHead>
               <TableRow sx={tableHeadSx}>
@@ -362,20 +491,8 @@ export default function FormData() {
                 ))
               ) : rows.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={5 + previewFields.length} align="center" sx={{ py: 6 }}>
-                    <TableViewRounded sx={{ fontSize: 40, color: "rgba(15,61,62,0.25)" }} />
-                    <Typography sx={{ color: textSecondary, fontWeight: 600, mt: 1 }}>
-                      {from || to ? "No submissions in this date range." : "No submissions yet."}
-                    </Typography>
-                    {!from && !to ? (
-                      <Typography sx={{ color: textMuted, fontSize: "0.82rem", mt: 0.5 }}>
-                        {form?.status !== "published"
-                          ? "Publish the form and assign enumerators to start collecting in the mobile app."
-                          : form?.assigned_count
-                            ? "Uploads from assigned enumerators' mobile apps will appear here."
-                            : "Assign enumerators so they can collect this form in the mobile app."}
-                      </Typography>
-                    ) : null}
+                  <TableCell colSpan={5 + previewFields.length} sx={{ p: 0 }}>
+                    <EmptySubmissions form={form} filtered={Boolean(from || to)} />
                   </TableCell>
                 </TableRow>
               ) : (
@@ -419,7 +536,12 @@ export default function FormData() {
             setPage(0);
           }}
           rowsPerPageOptions={[10, 20, 50, 100]}
-          sx={{ borderTop: "1px solid rgba(15,61,62,0.08)" }}
+          labelRowsPerPage="Per page"
+          sx={{
+            borderTop: "1px solid rgba(15,61,62,0.08)",
+            "& .MuiTablePagination-toolbar": { flexWrap: "wrap", justifyContent: "flex-end", px: { xs: 1, sm: 2 } },
+            "& .MuiTablePagination-spacer": { display: { xs: "none", sm: "block" } },
+          }}
         />
       </Box>
 
