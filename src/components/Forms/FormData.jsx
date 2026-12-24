@@ -39,6 +39,7 @@ import {
   MapRounded,
   TableViewRounded,
   TextSnippetRounded,
+  ScienceRounded,
   VisibilityRounded,
 } from "@mui/icons-material";
 import { apiRequest, downloadFile } from "../../lib/api";
@@ -103,6 +104,10 @@ function DataGuide({ form, tables, hasGps }) {
           {item(
             "CSV (main)",
             "One row per submission, every question as a column. Yearly/fixed tables are spread across columns named table_row_column (e.g. b19_replanting_2020_replanted_count). Opens in Excel, R, Stata, SPSS and Python."
+          )}
+          {item(
+            "R / Python analysis pack (.zip)",
+            "Tidy files for analysis: submissions.csv (one row per submission), one table_*.csv per table question, choices.csv (one row per selected option), photos.csv (photo links), codebook.csv, and README.txt with the R and Python commands to load and join them. Choice answers stay as codes; labels are in the codebook and choices file."
           )}
           {item(
             "CSV per table",
@@ -563,6 +568,12 @@ export default function FormData() {
           </ListItemIcon>
           <ListItemText primary="CSV — all questions" secondary="One row per submission" />
         </MenuItem>
+        <MenuItem onClick={() => runExport("analysis")}>
+          <ListItemIcon>
+            <ScienceRounded fontSize="small" sx={{ color: primaryGreen }} />
+          </ListItemIcon>
+          <ListItemText primary="R / Python analysis pack" secondary="Zip of tidy CSVs, codebook and README" />
+        </MenuItem>
         {tables.length ? <ListSubheader sx={{ lineHeight: "32px", fontWeight: 800 }}>CSV per table (long format)</ListSubheader> : null}
         {tables.map((t) => (
           <MenuItem key={t.key} onClick={() => runExport("csv", t.key)} sx={{ pl: 2.5 }}>
@@ -595,7 +606,7 @@ export default function FormData() {
             label={<Typography sx={{ fontSize: "0.85rem", fontWeight: 600 }}>Use choice labels instead of codes</Typography>}
           />
           {from || to ? (
-            <Typography sx={{ fontSize: "0.75rem", color: textMuted, pb: 0.5 }}>Only submissions in the selected date range are exported.</Typography>
+            <Typography sx={{ fontSize: "0.75rem", color: textMuted, pb: 0.5 }}>Only submissions in the selected date range are exported. The R / Python pack always uses choice codes.</Typography>
           ) : null}
         </Box>
       </Menu>
